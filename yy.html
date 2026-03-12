@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIP Member Dashboard</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#0f172a;
+color:white;
+margin:0;
+}
+
+header{
+background:#020617;
+padding:15px;
+text-align:center;
+color:gold;
+font-size:22px;
+font-weight:bold;
+}
+
+.container{
+padding:15px;
+}
+
+.cards{
+display:flex;
+gap:10px;
+margin-bottom:15px;
+}
+
+.card{
+flex:1;
+background:#111827;
+padding:12px;
+border-radius:8px;
+text-align:center;
+}
+
+.card h3{
+margin:0;
+font-size:13px;
+color:#aaa;
+}
+
+.card p{
+margin:5px 0 0;
+font-size:18px;
+color:gold;
+font-weight:bold;
+}
+
+input,select{
+width:100%;
+padding:8px;
+margin-bottom:8px;
+border:none;
+border-radius:6px;
+}
+
+button{
+padding:8px;
+border:none;
+border-radius:6px;
+background:gold;
+font-weight:bold;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+background:#111827;
+}
+
+th,td{
+padding:8px;
+font-size:13px;
+text-align:left;
+}
+
+th{
+background:#020617;
+color:gold;
+}
+
+tr:nth-child(even){
+background:#1f2937;
+}
+
+.progress{
+background:#374151;
+height:8px;
+border-radius:10px;
+overflow:hidden;
+}
+
+.bar{
+height:8px;
+background:#22c55e;
+}
+
+.vip{
+color:#22c55e;
+font-weight:bold;
+}
+
+.nonvip{
+color:#ef4444;
+font-weight:bold;
+}
+
+.action button{
+margin-right:5px;
+background:#374151;
+color:white;
+}
+
+.wa{
+background:#25D366;
+color:white;
+padding:4px 8px;
+border-radius:4px;
+text-decoration:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>VIP MEMBER DASHBOARD</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card">
+<h3>Total WD</h3>
+<p id="totalwd">Rp 0</p>
+</div>
+
+<div class="card">
+<h3>Total Deposit</h3>
+<p id="totaldeposit">Rp 0</p>
+</div>
+</div>
+
+<h3>Masukkan Data Member</h3>
+
+<input id="username" placeholder="Username">
+<input id="wa" placeholder="Nomor WhatsApp">
+<input id="wd" placeholder="Target Jackpot">
+<input id="deposit" placeholder="Total Deposit">
+<input id="target" placeholder="Target Deposit">
+
+<select id="status">
+<option value="VIP Aktif">VIP Aktif</option>
+<option value="Tidak Aktif">Tidak Aktif</option>
+</select>
+
+<button onclick="saveMember()">Simpan</button>
+
+<table>
+
+<thead>
+<tr>
+<th>No</th>
+<th>Username</th>
+<th>No Terpilih</th>
+<th>Target Jackpot</th>
+<th>Deposit</th>
+<th>Target Deposit</th>
+<th>Progress</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="tableData"></tbody>
+
+</table>
+
+</div>
+
+<script>
+
+let members = JSON.parse(localStorage.getItem("vipMembers")) || []
+let editIndex = null
+
+function formatRupiah(number){
+return "Rp " + Number(number).toLocaleString("id-ID")
+}
+
+function renderTable(){
+
+let table=""
+let totalWD=0
+let totalDeposit=0
+
+members.forEach((m,i)=>{
+
+let progress = Math.min((m.deposit / m.target) * 100,100)
+
+totalWD += Number(m.wd)
+totalDeposit += Number(m.deposit)
+
+table += `
+<tr>
+<td>${i+1}</td>
+<td>${m.username}</td>
+<td>${m.wa}</td>
+<td>${formatRupiah(m.wd)}</td>
+<td>${formatRupiah(m.deposit)}</td>
+<td>${formatRupiah(m.target)}</td>
+
+<td>
+<div class="progress">
+<div class="bar" style="width:${progress}%"></div>
+</div>
+</td>
+
+<td class="${m.status === 'VIP Aktif' ? 'vip':'nonvip'}">${m.status}</td>
+
+<td class="action">
+<button onclick="editMember(${i})">Edit</button>
+<button onclick="deleteMember(${i})">Hapus</button>
+<a class="wa" href="https://wa.me/${m.wa}">Chat</a>
+</td>
+</tr>
+`
+
+})
+
+document.getElementById("tableData").innerHTML = table
+document.getElementById("totalwd").innerText = formatRupiah(totalWD)
+document.getElementById("totaldeposit").innerText = formatRupiah(totalDeposit)
+
+localStorage.setItem("vipMembers",JSON.stringify(members))
+
+}
+
+function saveMember(){
+
+let username=document.getElementById("username").value
+let wa=document.getElementById("wa").value
+let wd=document.getElementById("wd").value
+let deposit=document.getElementById("deposit").value
+let target=document.getElementById("target").value
+let status=document.getElementById("status").value
+
+if(!username || !wa || !wd || !deposit || !target){
+
+alert("Semua data harus diisi!")
+return
+
+}
+
+let data={
+username,
+wa,
+wd:Number(wd),
+deposit:Number(deposit),
+target:Number(target),
+status
+}
+
+if(editIndex === null){
+
+members.push(data)
+
+}else{
+
+members[editIndex] = data
+editIndex = null
+
+}
+
+document.getElementById("username").value=""
+document.getElementById("wa").value=""
+document.getElementById("wd").value=""
+document.getElementById("deposit").value=""
+document.getElementById("target").value=""
+
+renderTable()
+
+}
+
+function editMember(i){
+
+let m = members[i]
+
+document.getElementById("username").value = m.username
+document.getElementById("wa").value = m.wa
+document.getElementById("wd").value = m.wd
+document.getElementById("deposit").value = m.deposit
+document.getElementById("target").value = m.target
+document.getElementById("status").value = m.status
+
+editIndex = i
+
+}
+
+function deleteMember(i){
+
+members.splice(i,1)
+renderTable()
+
+}
+
+renderTable()
+
+</script>
+
+</body>
+</html>
